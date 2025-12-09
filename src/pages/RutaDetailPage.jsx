@@ -93,9 +93,12 @@ const RutaDetailPage = () => {
   }
 
   // Convert coordinates for Leaflet [lng, lat] -> [lat, lng]
-  const polylinePositions = pattern.geometry_geojson?.coordinates 
-    ? pattern.geometry_geojson.coordinates.map(coord => [coord[1], coord[0]])
+  const rawCoords = pattern.coordinates || pattern.geometry_geojson?.coordinates || []
+  const polylinePositions = Array.isArray(rawCoords)
+    ? rawCoords.map(coord => [coord[1], coord[0]])
     : []
+  // Color destacado para la ruta (azul)
+  const routeColor = '#2563EB'
   const mapCenter = polylinePositions.length > 0 ? polylinePositions[0] : [-17.7833, -63.1821]
 
   return (
@@ -308,21 +311,39 @@ const RutaDetailPage = () => {
                       )
                     })}
 
-                  {/* Current Route Polyline - highlighted */}
-                  <Polyline
-                    positions={polylinePositions}
-                    color={getLineColor(linea?.color)}
-                    weight={5}
-                    opacity={0.8}
-                  >
-                    <Popup>
-                      <div className="p-2">
-                        <h3 className="font-bold">{pattern.name}</h3>
-                        <p className="text-sm text-gray-600">Código: {pattern.code}</p>
-                        <p className="text-sm text-gray-600">Sentido: {pattern.sentido}</p>
-                      </div>
-                    </Popup>
-                  </Polyline>
+                  {/* Current Route Polyline - emphasized (shadow + main line) */}
+                  {polylinePositions.length > 1 && (
+                    <>
+                      {/* subtle shadow to improve visibility under markers */}
+                      <Polyline
+                        positions={polylinePositions}
+                        color="#000"
+                        weight={8}
+                        opacity={0.12}
+                        lineJoin="round"
+                        lineCap="round"
+                      />
+
+                      {/* main solid line */}
+                      <Polyline
+                        positions={polylinePositions}
+                        color={routeColor}
+                        weight={6}
+                        opacity={0.95}
+                        lineJoin="round"
+                        lineCap="round"
+                        smoothFactor={1.0}
+                      >
+                        <Popup>
+                          <div className="p-2">
+                            <h3 className="font-bold">{pattern.name}</h3>
+                            <p className="text-sm text-gray-600">Código: {pattern.code}</p>
+                            <p className="text-sm text-gray-600">Sentido: {pattern.sentido}</p>
+                          </div>
+                        </Popup>
+                      </Polyline>
+                    </>
+                  )}
 
                   {/* Route Points */}
                   {polylinePositions.map((pos, index) => (
@@ -331,9 +352,9 @@ const RutaDetailPage = () => {
                       position={pos}
                       icon={L.divIcon({
                         className: 'custom-div-icon',
-                        html: `<div style="background-color: ${getLineColor(linea?.color)}; color: white; border-radius: 50%; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: bold; border: 2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.3);"></div>`,
-                        iconSize: [20, 20],
-                        iconAnchor: [10, 10]
+                        html: `<div style="background-color: ${routeColor}; color: white; border-radius: 50%; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: bold; border: 2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.3);">${index + 1}</div>`,
+                        iconSize: [22, 22],
+                        iconAnchor: [11, 11]
                       })}
                     >
                       <Popup>
@@ -355,7 +376,7 @@ const RutaDetailPage = () => {
                       position={[parada.latitud, parada.longitud]}
                       icon={L.divIcon({
                         className: 'custom-stop-icon',
-                        html: `<div style="background-color: white; color: ${getLineColor(linea?.color)}; border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: bold; border: 3px solid ${getLineColor(linea?.color)}; box-shadow: 0 2px 8px rgba(0,0,0,0.4);">${parada.sequence}</div>`,
+                        html: `<div style="background-color: white; color: ${routeColor}; border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: bold; border: 3px solid ${routeColor}; box-shadow: 0 2px 8px rgba(0,0,0,0.4);">${parada.sequence}</div>`,
                         iconSize: [32, 32],
                         iconAnchor: [16, 16]
                       })}
@@ -389,7 +410,7 @@ const RutaDetailPage = () => {
                       position={polylinePositions[0]}
                       icon={L.divIcon({
                         className: 'custom-start-icon',
-                        html: `<div style="background-color: #10B981; color: white; border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; border: 3px solid white; box-shadow: 0 3px 10px rgba(0,0,0,0.5);">INICIO</div>`,
+                        html: `<div style="background-color: ${routeColor}; color: white; border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; border: 3px solid white; box-shadow: 0 3px 10px rgba(0,0,0,0.5);">INICIO</div>`,
                         iconSize: [36, 36],
                         iconAnchor: [18, 18]
                       })}
@@ -408,7 +429,7 @@ const RutaDetailPage = () => {
                       position={polylinePositions[polylinePositions.length - 1]}
                       icon={L.divIcon({
                         className: 'custom-end-icon',
-                        html: `<div style="background-color: #EF4444; color: white; border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; border: 3px solid white; box-shadow: 0 3px 10px rgba(0,0,0,0.5);">FIN</div>`,
+                        html: `<div style="background-color: ${routeColor}; color: white; border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; border: 3px solid white; box-shadow: 0 3px 10px rgba(0,0,0,0.5);">FIN</div>`,
                         iconSize: [36, 36],
                         iconAnchor: [18, 18]
                       })}
